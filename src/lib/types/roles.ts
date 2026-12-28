@@ -2,7 +2,7 @@
  * Tipos y constantes para el sistema de roles y permisos
  */
 
-export type UserRole = 'cliente' | 'admin' | 'superadmin' | 'tecnico';
+export type UserRole = 'cliente' | 'admin' | 'superadmin' | 'tecnico' | 'ventas';
 
 export type Permission =
 	// Productos
@@ -59,7 +59,9 @@ export type Permission =
 	| 'complete_machine_deliveries'
 	| 'view_technician_panel'
 	// Asistente IA
-	| 'use_ai_assistant';
+	| 'use_ai_assistant'
+	// Catálogo interno PWA
+	| 'use_internal_catalog';
 
 export interface Role {
 	id: string;
@@ -141,7 +143,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
 		'view_machine_deliveries',
 		'create_machine_deliveries',
 		'complete_machine_deliveries',
-		'use_ai_assistant'
+		'use_ai_assistant',
+		'use_internal_catalog'
 	],
 	superadmin: [
 		// Superadmin tiene todos los permisos
@@ -182,7 +185,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
 		'view_machine_deliveries',
 		'create_machine_deliveries',
 		'complete_machine_deliveries',
-		'use_ai_assistant'
+		'use_ai_assistant',
+		'use_internal_catalog'
 	],
 	tecnico: [
 		'view_assigned_services',
@@ -192,7 +196,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, Permission[]> = {
 		'view_own_tickets',
 		'view_machine_deliveries',
 		'complete_machine_deliveries',
-		'view_technician_panel'
+		'view_technician_panel',
+		'use_internal_catalog'
+	],
+	ventas: [
+		'view_products',
+		'view_categories',
+		'use_internal_catalog'
 	]
 };
 
@@ -242,7 +252,8 @@ export const PERMISSION_DISPLAY_NAMES: Record<Permission, string> = {
 	create_machine_deliveries: 'Crear Entregas',
 	complete_machine_deliveries: 'Completar Entregas',
 	view_technician_panel: 'Panel Técnico',
-	use_ai_assistant: 'Usar Asistente IA'
+	use_ai_assistant: 'Usar Asistente IA',
+	use_internal_catalog: 'Usar Catálogo Interno (PWA)'
 };
 
 /**
@@ -252,5 +263,6 @@ export const ROLE_DISPLAY_NAMES: Record<UserRole, string> = {
 	cliente: 'Cliente',
 	admin: 'Administrador',
 	superadmin: 'Super Administrador',
-	tecnico: 'Técnico'
+	tecnico: 'Técnico',
+	ventas: 'Ventas'
 };

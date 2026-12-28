@@ -90,6 +90,13 @@
 				},
 				{
 					kind: 'link',
+					href: '/admin/catalogo-interno',
+					label: 'Catálogo Interno (PWA)',
+					icon: '📲',
+					permission: 'view_products'
+				},
+				{
+					kind: 'link',
 					href: '/admin/etiquetas',
 					label: 'Etiquetas',
 					icon: '🏷️',
