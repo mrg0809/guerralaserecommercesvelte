@@ -41,6 +41,8 @@
 	let currentPath = $state('/');
 	let isAdminRoute = $state(false);
 	let isStandaloneApp = $state(false);
+	let isInternalPwaRoute = $state(false);
+	let isPublicInfoRoute = $state(false);
 
 	type NavSearchProduct = {
 		id: string;
@@ -76,14 +78,19 @@
 		}
 	}
 
-const showPublicSiteChrome = $derived(!isAdminRoute && !isStandaloneApp);
+const showPublicSiteChrome = $derived(
+	!isAdminRoute && !isStandaloneApp && !isInternalPwaRoute && !isPublicInfoRoute
+);
+const isIsolatedAppRoute = $derived(isStandaloneApp || isInternalPwaRoute || isPublicInfoRoute);
 	
 // Detectar cambios de ruta y rastrear con Google Analytics
 page.subscribe(($page) => {
 	currentPath = $page.url.pathname;
 	isAdminRoute = currentPath.startsWith('/admin');
 	isStandaloneApp = currentPath.startsWith('/mobile');
-	if (!isStandaloneApp) {
+	isInternalPwaRoute = currentPath.startsWith('/app');
+	isPublicInfoRoute = currentPath.startsWith('/info');
+	if (!isIsolatedAppRoute) {
 		trackPageView(currentPath);
 	}
 	if (typeof window !== 'undefined' && currentPath.startsWith('/acrilico-gdl')) {
@@ -107,6 +114,10 @@ page.subscribe(($page) => {
 				window.addEventListener('load', fn, { once: true });
 			}
 		};
+
+		if (isIsolatedAppRoute) {
+			return;
+		}
 
 		deferNonCritical(() => injectAnalytics());
 
@@ -161,7 +172,7 @@ page.subscribe(($page) => {
 	});
 
 	onMount(() => {
-		if (isStandaloneApp) return;
+		if (isIsolatedAppRoute || isAdminRoute) return;
 
 		ensureWhatsAppAudio();
 
@@ -478,6 +489,11 @@ page.subscribe(($page) => {
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	{#if isInternalPwaRoute}
+		<link rel="manifest" href="/manifest-app.json" />
+	{:else if !isPublicInfoRoute}
+		<link rel="manifest" href="/manifest.json" />
+	{/if}
 </svelte:head>
 
 <div class="min-h-screen flex flex-col {showPublicSiteChrome ? 'pt-20' : ''} {isStandaloneApp ? 'assistant-standalone-shell' : ''}">
@@ -777,7 +793,7 @@ page.subscribe(($page) => {
 	</main>
 
 	<!-- Sección de Ubicación y Horarios - Solo en página de inicio -->
-	{#if !isAdminRoute && !isStandaloneApp && currentPath === '/'}
+	{#if showPublicSiteChrome && currentPath === '/'}
 	<section id="visitanos" class="bg-gradient-to-br from-blue-50 to-indigo-50 py-16">
 		<div class="container mx-auto px-4">
 			<div class="text-center mb-12">
@@ -1075,7 +1091,7 @@ page.subscribe(($page) => {
 </div>
 
     <!-- Modal de Reautenticación -->
-    {#if !isStandaloneApp}
+    {#if !isIsolatedAppRoute}
     <ReauthModal 
         show={$userStore.sessionExpired}
         onReauth={() => {

@@ -207,6 +207,9 @@ export async function removeRoleFromUser(
  * Ruta de redirección tras login según rol
  */
 export function getPostLoginPath(roles: UserRole[]): string {
+	if (roles.includes('ventas') && !roles.includes('admin') && !roles.includes('superadmin')) {
+		return '/app';
+	}
 	if (roles.includes('tecnico') && !roles.includes('admin') && !roles.includes('superadmin')) {
 		return '/tecnico/entregas';
 	}
