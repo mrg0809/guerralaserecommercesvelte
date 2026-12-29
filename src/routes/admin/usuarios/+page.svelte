@@ -255,7 +255,8 @@
 			cliente: { class: 'bg-gray-100 text-gray-800', text: 'Cliente' },
 			admin: { class: 'bg-blue-100 text-blue-800', text: 'Admin' },
 			superadmin: { class: 'bg-purple-100 text-purple-800', text: 'Super Admin' },
-			tecnico: { class: 'bg-green-100 text-green-800', text: 'Técnico' }
+			tecnico: { class: 'bg-green-100 text-green-800', text: 'Técnico' },
+			ventas: { class: 'bg-amber-100 text-amber-800', text: 'Ventas' }
 		};
 		return badges[role] || { class: 'bg-gray-100 text-gray-800', text: role };
 	}
