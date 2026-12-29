@@ -1,6 +1,6 @@
 import type { InternalEquipmentDetail, InternalEquipmentSummary } from './types';
 
-const CATALOG_INDEX_KEY = 'gl_internal_catalog_index_v2';
+const CATALOG_INDEX_KEY = 'gl_internal_catalog_index_v3';
 const EQUIPMENT_DETAIL_PREFIX = 'gl_internal_equipment_v2_';
 const RECENT_SLUGS_KEY = 'gl_internal_recent_slugs_v1';
 

@@ -18,7 +18,11 @@
 		saveCachedEquipmentDetail
 	} from '$lib/internal-catalog/offlineStore';
 	import { copyTextToClipboard } from '$lib/internal-catalog/shareActions';
-	import type { InternalEquipmentDetail } from '$lib/internal-catalog/types';
+	import { quoteCart } from '$lib/internal-catalog/quoteCartStore';
+	import type {
+		EquipmentVariant,
+		InternalEquipmentDetail
+	} from '$lib/internal-catalog/types';
 
 	const slug = $derived($page.params.slug || '');
 
@@ -190,6 +194,23 @@
 		unifiedDocs.find((d) => d.type === 'pdf_manual')?.url || null
 	);
 
+	function addEquipmentToQuote(variant?: EquipmentVariant) {
+		if (!equipment) return;
+		quoteCart.addProduct({
+			productId: equipment.id,
+			variantId: variant?.id,
+			slug: equipment.slug,
+			name: variant ? `${equipment.name} - ${variant.name}` : equipment.name,
+			unitPrice: variant ? variant.price : equipment.min_price,
+			imageUrl: equipment.primary_image_url
+		});
+		showToast(
+			variant
+				? `Agregado a cotización: ${variant.name}`
+				: `Agregado a cotización: ${equipment.name}`
+		);
+	}
+
 	async function copyPublicInfoUrl() {
 		if (!equipment) return;
 		const url = `${window.location.origin}/info/${equipment.slug}`;
@@ -301,13 +322,22 @@
 
 			<!-- Acciones rápidas de la ficha pública y cotización formal -->
 			<div class="space-y-2 border-t border-zinc-800/80 pt-3">
-				<button
-					type="button"
-					onclick={() => (showQuickQuoteModal = true)}
-					class="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-white active:scale-[0.99]"
-				>
-					<span>📄 Descargar cotización rápida formal (PDF)</span>
-				</button>
+				<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+					<button
+						type="button"
+						onclick={() => (showQuickQuoteModal = true)}
+						class="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-white active:scale-[0.99]"
+					>
+						<span>📄 Cotización rápida formal (PDF)</span>
+					</button>
+					<button
+						type="button"
+						onclick={() => addEquipmentToQuote(equipment.variants[0])}
+						class="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25 active:scale-[0.99]"
+					>
+						<span>+ Agregar a cotización WhatsApp</span>
+					</button>
+				</div>
 				<div class="grid grid-cols-2 gap-2">
 					<button
 						type="button"
@@ -443,9 +473,18 @@
 												</span>
 											</div>
 										</div>
-										<span class="flex-shrink-0 text-sm font-extrabold text-white">
-											{formatPrice(variant.price)}
-										</span>
+										<div class="flex flex-shrink-0 items-center gap-2">
+											<span class="text-sm font-extrabold text-white">
+												{formatPrice(variant.price)}
+											</span>
+											<button
+												type="button"
+												onclick={() => addEquipmentToQuote(variant)}
+												class="rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+											>
+												+ Cotiz.
+											</button>
+										</div>
 									</div>
 								{/each}
 							</div>

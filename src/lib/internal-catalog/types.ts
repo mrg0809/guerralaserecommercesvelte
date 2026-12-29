@@ -100,6 +100,13 @@ export interface SupportKnowledgeArticle {
 	updated_at: string;
 }
 
+export interface EquipmentVariantSummary {
+	id: string;
+	name: string;
+	price: number;
+	sku: string | null;
+}
+
 export interface InternalEquipmentSummary {
 	id: string;
 	name: string;
@@ -111,6 +118,7 @@ export interface InternalEquipmentSummary {
 	has_variants: boolean;
 	variant_count: number;
 	variant_names: string[];
+	variant_options?: EquipmentVariantSummary[];
 	stock_quantity: number;
 	is_active: boolean;
 	category_id: string | null;
