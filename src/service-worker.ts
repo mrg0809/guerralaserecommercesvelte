@@ -8,7 +8,7 @@ import { build, files, version } from '$service-worker';
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 const SHELL_CACHE = `gl-app-shell-${version}`;
-const API_CACHE = 'gl-app-api-v2';
+const API_CACHE = 'gl-app-api-v3';
 const IMAGE_CACHE = 'gl-app-images-v1';
 const MAX_IMAGE_ENTRIES = 150;
 
