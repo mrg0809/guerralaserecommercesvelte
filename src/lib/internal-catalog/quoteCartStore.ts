@@ -231,11 +231,19 @@ export interface WhatsAppQuoteBuildParams {
 	statusText: string;
 	shippingOption: QuoteShippingOption;
 	shippingCost: number;
+	withInvoice?: boolean;
 	date?: Date;
 }
 
 export function buildWhatsAppQuoteMessage(params: WhatsAppQuoteBuildParams): string {
-	const { items, title, statusText, shippingOption, date = new Date() } = params;
+	const {
+		items,
+		title,
+		statusText,
+		shippingOption,
+		withInvoice = true,
+		date = new Date()
+	} = params;
 	const shippingMeta = SHIPPING_OPTIONS.find((opt) => opt.key === shippingOption);
 	const effectiveShippingCost =
 		shippingOption === 'pickup' ? 0 : Math.max(0, Number(params.shippingCost) || 0);
@@ -306,15 +314,27 @@ export function buildWhatsAppQuoteMessage(params: WhatsAppQuoteBuildParams): str
 		'INFORMACIÓN DE PAGO:',
 		'',
 		`🔹 Estatus: ${statusText.trim() || 'Refacciones y servicios disponibles.'}`,
-		'',
-		'🔹 Banco: BBVA Bancomer',
-		'🔹 Nombre: Luis Enrique Guerra Zavala',
-		'🔹 Cuenta: 0101373439',
-		'🔹 CLABE: 012320001013734399',
-		'🔹 Tarjeta: 4152 3132 0228 1320',
-		'',
-		'¡GUERRA LASER IDEAL PARA TI! Más de 15Mil ventas nos respaldan.'
+		''
 	);
+
+	if (withInvoice) {
+		blocks.push(
+			'🔹 Banco: BBVA Bancomer',
+			'🔹 Nombre: Luis Enrique Guerra Zavala',
+			'🔹 Cuenta: 0101373439',
+			'🔹 CLABE: 012320001013734399',
+			'🔹 Tarjeta: 4152 3132 0228 1320'
+		);
+	} else {
+		blocks.push(
+			'Datos para transferencia o depósito BANAMEX:',
+			'🔹 Nombre: Karen Andrea Guerra Guareño',
+			'🔹 Tarjeta: 5204 1660 3153 5794',
+			'🔹 CLABE interbancaria: 002320701125209941'
+		);
+	}
+
+	blocks.push('', '¡GUERRA LASER IDEAL PARA TI! Más de 15Mil ventas nos respaldan.');
 
 	return blocks.join('\n');
 }

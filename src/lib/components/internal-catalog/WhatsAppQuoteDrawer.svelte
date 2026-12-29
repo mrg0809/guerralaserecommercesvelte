@@ -25,6 +25,7 @@
 	let statusText = $state<string>('Refacciones y servicios disponibles.');
 	let shippingOption = $state<QuoteShippingOption>('fedex');
 	let shippingCostInput = $state<string | number | null>('');
+	let withInvoice = $state<boolean>(true);
 
 	// Concepto manual (p. ej. servicio técnico o pieza especial)
 	let showCustomForm = $state(false);
@@ -85,7 +86,8 @@
 			title: quoteTitle,
 			statusText,
 			shippingOption,
-			shippingCost: effectiveShippingCost
+			shippingCost: effectiveShippingCost,
+			withInvoice
 		})
 	);
 
@@ -495,6 +497,33 @@
 								</div>
 							</div>
 						{/if}
+					</div>
+
+					<!-- Facturación (define cuenta bancaria BBVA vs Banamex) -->
+					<div class="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 space-y-2.5">
+						<p class="text-xs font-bold text-white">Facturación / cuenta de pago</p>
+						<div class="grid grid-cols-2 gap-2">
+							<button
+								type="button"
+								onclick={() => (withInvoice = true)}
+								class="rounded-xl border px-3 py-2.5 text-left transition {withInvoice
+									? 'border-sky-500 bg-sky-500/15 text-sky-200'
+									: 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'}"
+							>
+								<p class="text-xs font-bold">Con factura</p>
+								<p class="text-[10px] opacity-80">BBVA · Luis Enrique Guerra</p>
+							</button>
+							<button
+								type="button"
+								onclick={() => (withInvoice = false)}
+								class="rounded-xl border px-3 py-2.5 text-left transition {!withInvoice
+									? 'border-amber-500 bg-amber-500/15 text-amber-200'
+									: 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700'}"
+							>
+								<p class="text-xs font-bold">Sin factura</p>
+								<p class="text-[10px] opacity-80">Banamex · Karen Andrea Guerra</p>
+							</button>
+						</div>
 					</div>
 
 					<!-- Título y estatus editables -->
