@@ -13,8 +13,10 @@
 		saveCachedCatalogIndex
 	} from '$lib/internal-catalog/offlineStore';
 	import { copyTextToClipboard } from '$lib/internal-catalog/shareActions';
+	import { quoteCart, type QuoteCartItem } from '$lib/internal-catalog/quoteCartStore';
 	import type {
 		CatalogFilterKey,
+		EquipmentVariantSummary,
 		InternalEquipmentSummary
 	} from '$lib/internal-catalog/types';
 
@@ -27,6 +29,8 @@
 	let activeFilter = $state<CatalogFilterKey>('principales');
 	let machineSubfilter = $state<string>('todas');
 	let recentSlugs = $state<string[]>([]);
+	let quoteItems = $state<QuoteCartItem[]>([]);
+	let variantPickerItem = $state<InternalEquipmentSummary | null>(null);
 	let toastMsg = $state('');
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -96,6 +100,11 @@
 	}
 
 	onMount(() => {
+		quoteCart.init();
+		const unsubQuote = quoteCart.subscribe((val) => {
+			quoteItems = val;
+		});
+
 		recentSlugs = getRecentEquipmentSlugs();
 
 		// Arranque instantáneo desde caché local
@@ -107,6 +116,9 @@
 		}
 
 		void fetchCatalog(false);
+		return () => {
+			unsubQuote();
+		};
 	});
 
 	function matchesSearch(item: InternalEquipmentSummary, query: string): boolean {
@@ -215,6 +227,47 @@
 		if (key !== 'maquinas') {
 			machineSubfilter = 'todas';
 		}
+	}
+
+	function getQuoteQtyForProduct(productId: string): number {
+		return quoteItems
+			.filter((i) => i.productId === productId)
+			.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
+	}
+
+	function handleQuickAddToQuote(e: MouseEvent, item: InternalEquipmentSummary) {
+		e.preventDefault();
+		e.stopPropagation();
+
+		const options = item.variant_options || [];
+		if (options.length > 1) {
+			variantPickerItem = item;
+			return;
+		}
+
+		const singleVariant = options[0];
+		quoteCart.addProduct({
+			productId: item.id,
+			variantId: singleVariant?.id,
+			slug: item.slug,
+			name: singleVariant ? `${item.name} - ${singleVariant.name}` : item.name,
+			unitPrice: singleVariant ? singleVariant.price : item.min_price,
+			imageUrl: item.primary_image_url
+		});
+		showToast(`Agregado a cotización: ${item.name}`);
+	}
+
+	function pickVariantForQuote(item: InternalEquipmentSummary, variant: EquipmentVariantSummary) {
+		quoteCart.addProduct({
+			productId: item.id,
+			variantId: variant.id,
+			slug: item.slug,
+			name: `${item.name} - ${variant.name}`,
+			unitPrice: variant.price,
+			imageUrl: item.primary_image_url
+		});
+		variantPickerItem = null;
+		showToast(`Agregado: ${item.name} (${variant.name})`);
 	}
 
 	async function quickCopyInfoLink(e: MouseEvent, item: InternalEquipmentSummary) {
@@ -426,6 +479,7 @@
 	{:else}
 		<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 			{#each filteredItems as item (item.id)}
+				{@const inQuoteQty = getQuoteQtyForProduct(item.id)}
 				<a
 					href="/app/equipo/{item.slug}"
 					class="group flex items-stretch gap-3 rounded-2xl border border-zinc-800/90 bg-zinc-900/75 p-3 transition hover:border-zinc-700 hover:bg-zinc-900 active:scale-[0.995]"
@@ -493,14 +547,26 @@
 								</div>
 							</div>
 
-							<button
-								type="button"
-								onclick={(e) => quickCopyInfoLink(e, item)}
-								class="flex-shrink-0 rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-[10px] font-semibold text-zinc-200 hover:border-red-500/60 hover:bg-zinc-700"
-								title="Copiar enlace público /info/{item.slug}"
-							>
-								Copiar /info
-							</button>
+							<div class="flex flex-shrink-0 items-center gap-1.5">
+								<button
+									type="button"
+									onclick={(e) => handleQuickAddToQuote(e, item)}
+									class="rounded-lg border px-2 py-1 text-[10px] font-bold transition {inQuoteQty > 0
+										? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+										: 'border-red-500/60 bg-red-600/20 text-red-200 hover:bg-red-600 hover:text-white'}"
+									title="Agregar a cotización rápida de WhatsApp"
+								>
+									{inQuoteQty > 0 ? `+ Cotiz. (${inQuoteQty})` : '+ Cotizar'}
+								</button>
+								<button
+									type="button"
+									onclick={(e) => quickCopyInfoLink(e, item)}
+									class="rounded-lg border border-zinc-700 bg-zinc-800 px-2 py-1 text-[10px] font-semibold text-zinc-200 hover:border-red-500/60 hover:bg-zinc-700"
+									title="Copiar enlace público /info/{item.slug}"
+								>
+									/info
+								</button>
+							</div>
 						</div>
 					</div>
 				</a>
@@ -508,6 +574,60 @@
 		</div>
 	{/if}
 </div>
+
+{#if variantPickerItem}
+	<div
+		class="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+		role="dialog"
+		aria-modal="true"
+		aria-label="Seleccionar variante para cotizar"
+	>
+		<button
+			type="button"
+			class="fixed inset-0 cursor-default"
+			onclick={() => (variantPickerItem = null)}
+			aria-label="Cerrar selector"
+			tabindex="-1"
+		></button>
+		<div class="relative z-10 w-full max-w-sm rounded-t-2xl border border-zinc-800 bg-zinc-900 p-4 text-zinc-100 shadow-2xl sm:rounded-2xl">
+			<div class="flex items-start justify-between gap-2 border-b border-zinc-800 pb-2.5">
+				<div class="min-w-0">
+					<p class="text-[10px] font-bold uppercase tracking-wider text-red-400">
+						Agregar a cotización
+					</p>
+					<h3 class="truncate text-sm font-bold text-white">{variantPickerItem.name}</h3>
+				</div>
+				<button
+					type="button"
+					onclick={() => (variantPickerItem = null)}
+					class="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+					aria-label="Cerrar"
+				>
+					✕
+				</button>
+			</div>
+			<div class="mt-3 max-h-72 space-y-1.5 overflow-y-auto">
+				{#each variantPickerItem.variant_options || [] as variant (variant.id)}
+					<button
+						type="button"
+						onclick={() => variantPickerItem && pickVariantForQuote(variantPickerItem, variant)}
+						class="flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-left transition hover:border-red-500/60 hover:bg-zinc-950/60"
+					>
+						<div class="min-w-0">
+							<p class="truncate text-xs font-semibold text-white">{variant.name}</p>
+							{#if variant.sku}
+								<p class="font-mono text-[10px] text-zinc-500">{variant.sku}</p>
+							{/if}
+						</div>
+						<span class="flex-shrink-0 text-xs font-extrabold text-emerald-400">
+							{formatPrice(variant.price)}
+						</span>
+					</button>
+				{/each}
+			</div>
+		</div>
+	</div>
+{/if}
 
 {#if toastMsg}
 	<div class="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white shadow-2xl">

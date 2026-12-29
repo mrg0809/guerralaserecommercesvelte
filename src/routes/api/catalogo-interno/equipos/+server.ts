@@ -39,7 +39,7 @@ export const GET: RequestHandler = async ({ request }) => {
 				technical_sheet_url,
 				manual_pdf_url,
 				product_media (url, is_primary, display_order),
-				product_variants (name, price, stock_quantity, is_active),
+				product_variants (id, name, sku, price, stock_quantity, is_active),
 				product_specifications (specification_key, specification_value),
 				product_tags (tags (name))
 			`)
@@ -103,7 +103,9 @@ export const GET: RequestHandler = async ({ request }) => {
 	const items: InternalEquipmentSummary[] = (products || []).map((p: any) => {
 		const cat = p.category_id ? categoryMap.get(p.category_id) : null;
 		const classification = classifyCategory(p.category_id, categoryMap, p.name);
-		const activeVariants = (p.product_variants || []).filter((v: any) => v.is_active !== false);
+		const activeVariants = (p.product_variants || [])
+			.filter((v: any) => v.is_active !== false)
+			.sort((a: any, b: any) => Number(a.price || 0) - Number(b.price || 0));
 		const displayPrice = getDisplayPrice({
 			base_price: Number(p.base_price || 0),
 			product_variants: activeVariants
@@ -138,6 +140,12 @@ export const GET: RequestHandler = async ({ request }) => {
 			has_variants: activeVariants.length > 0,
 			variant_count: activeVariants.length,
 			variant_names: activeVariants.map((v: any) => String(v.name || '')).filter(Boolean),
+			variant_options: activeVariants.map((v: any) => ({
+				id: String(v.id),
+				name: String(v.name || ''),
+				price: Number(v.price || 0),
+				sku: v.sku ?? null
+			})),
 			stock_quantity: displayStock,
 			is_active: p.is_active !== false,
 			category_id: p.category_id ?? null,

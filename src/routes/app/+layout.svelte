@@ -7,6 +7,8 @@
 	import { userStore } from '$lib/stores/user';
 	import { clearInternalCatalogOfflineCache } from '$lib/internal-catalog/offlineStore';
 	import InstallPwaBanner from '$lib/components/internal-catalog/InstallPwaBanner.svelte';
+	import WhatsAppQuoteDrawer from '$lib/components/internal-catalog/WhatsAppQuoteDrawer.svelte';
+	import { quoteCart, quoteDrawerOpen } from '$lib/internal-catalog/quoteCartStore';
 
 	let { children } = $props();
 
@@ -14,6 +16,7 @@
 	let userEmail = $state<string>('');
 	let canManage = $state(false);
 	let isOnline = $state(true);
+	let quoteCount = $state(0);
 
 	const isLoginRoute = $derived($page.url.pathname.startsWith('/app/login'));
 
@@ -59,6 +62,11 @@
 	}
 
 	onMount(() => {
+		quoteCart.init();
+		const unsubQuote = quoteCart.subscribe((items) => {
+			quoteCount = items.length;
+		});
+
 		isOnline = navigator.onLine;
 		const onOnline = () => (isOnline = true);
 		const onOffline = () => (isOnline = false);
@@ -94,6 +102,7 @@
 		});
 
 		return () => {
+			unsubQuote();
 			window.removeEventListener('online', onOnline);
 			window.removeEventListener('offline', onOffline);
 			subscription.unsubscribe();
@@ -183,6 +192,16 @@
 				</a>
 
 				<div class="flex flex-shrink-0 items-center gap-1.5">
+					<button
+						type="button"
+						onclick={() => quoteDrawerOpen.set(true)}
+						class="relative rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition {quoteCount > 0
+							? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+							: 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700 hover:text-white'}"
+						title="Abrir cotización WhatsApp"
+					>
+						Cotiz.{quoteCount > 0 ? ` (${quoteCount})` : ''}
+					</button>
 					{#if canManage}
 						<a
 							href="/admin/catalogo-interno"
@@ -209,9 +228,11 @@
 			</div>
 		{/if}
 
-		<div class="mx-auto max-w-4xl px-3.5 py-3 pb-12">
+		<div class="mx-auto max-w-4xl px-3.5 py-3 {quoteCount > 0 ? 'pb-24' : 'pb-12'}">
 			<InstallPwaBanner />
 			{@render children()}
 		</div>
+
+		<WhatsAppQuoteDrawer />
 	{/if}
 </div>
